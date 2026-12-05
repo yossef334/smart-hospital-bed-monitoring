@@ -143,6 +143,13 @@ export interface Translations {
   forecastReliabilityNoteBaseline: string;
   forecastReliabilityNoteModerate: string;
   forecastReliabilityNoteHigh: string;
+  installApp: string;
+  installOnIOS: string;
+  iosInstallTitle: string;
+  iosInstallStep1: string;
+  iosInstallStep2: string;
+  closeButton: string;
+  offlineNotice: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -285,6 +292,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     forecastReliabilityNoteBaseline: 'Fewer than 4 activity transitions are recorded; estimate relies primarily on current bed occupancy distribution until more ward updates accumulate.',
     forecastReliabilityNoteModerate: 'Based on current bed states and 4–11 recorded activity events; suitable for short-term shift planning alongside charge nurse judgment.',
     forecastReliabilityNoteHigh: 'Backed by 12+ recorded activity transitions and live department occupancy; reflects short-term operational momentum rather than clinical acuity.',
+    installApp: 'Install App',
+    installOnIOS: 'Install App',
+    iosInstallTitle: 'Install WardPulse on iPhone / iPad',
+    iosInstallStep1: 'Tap the Share button in the Safari toolbar.',
+    iosInstallStep2: 'Scroll down and tap "Add to Home Screen".',
+    closeButton: 'Close',
+    offlineNotice: 'Offline — Live Supabase updates require network connection.',
   },
   ar: {
     appName: 'نبض الأجنحة لإدارة الأسرة',
@@ -425,6 +439,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     forecastReliabilityNoteBaseline: 'عدد الحركات المسجلة أقل من ٤؛ يعتمد التقدير أساساً على توزيع الأسرة الحالي إلى أن تتراكم تحديثات أكثر في سجل النشاط.',
     forecastReliabilityNoteModerate: 'يستند إلى حالة الأسرة الحالية مع ٤–١١ حركة مسجلة؛ مناسب للتخطيط التشغيلي للمناوبة القادمة مع مراجعة مسؤولي الأجنحة.',
     forecastReliabilityNoteHigh: 'مدعوم بأكثر من ١٢ حركة نشاط مسجلة وإشغال الأقسام الفعلي؛ يعكس وتيرة التشغيل قصيرة المدى ولا يغني عن التقدير السريري.',
+    installApp: 'تثبيت التطبيق',
+    installOnIOS: 'تثبيت التطبيق',
+    iosInstallTitle: 'تثبيت نبض الأجنحة على iPhone / iPad',
+    iosInstallStep1: 'اضغط على زر المشاركة (Share) في شريط Safari.',
+    iosInstallStep2: 'مرر للأسفل واضغط على "إضافة إلى الشاشة الرئيسية".',
+    closeButton: 'إغلاق',
+    offlineNotice: 'غير متصل بالإنترنت — التحديثات المباشرة تتطلب اتصالاً بالشبكة.',
   },
 };
 

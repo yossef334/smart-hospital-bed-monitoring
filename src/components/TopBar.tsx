@@ -1,6 +1,7 @@
 import { Globe, LogOut, Moon, RotateCcw, Sun } from 'lucide-react';
 import { getRoleLabel, Translations } from '../i18n';
 import { ActiveSession, Language, ThemeMode } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
   lang: Language;
@@ -81,6 +82,8 @@ export function TopBar({
               <span>{t.resetData}</span>
             </button>
           )}
+
+          <PWAInstallButton t={t} />
 
           <button
             type="button"

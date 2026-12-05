@@ -1,5 +1,6 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { NurseWorkspace } from './components/NurseWorkspace';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { RoleSelectionView } from './components/RoleSelectionView';
 import { SignInView } from './components/SignInView';
 import { StaffDashboard } from './components/StaffDashboard';
@@ -134,6 +135,8 @@ export default function App() {
           )}
         </>
       )}
+
+      <OfflineIndicator t={t} />
     </div>
   );
 }
