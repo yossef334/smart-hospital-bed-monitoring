@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getStatusLabel, TRANSLATIONS } from '../i18n';
 import {
   computeNextSequentialBedCodes,
   hospitalDataService,
 } from '../services/hospitalRepository';
+import {
+  applyQueuedOperationsToSnapshot,
+  enqueueOfflineOperation,
+  isOfflineOrNetworkError,
+  OfflineQueueItem,
+  readCachedSnapshot,
+  readOfflineQueue,
+  writeCachedSnapshot,
+  writeOfflineQueue,
+} from '../services/offlineStorage';
 import {
   ActiveSession,
   ActivityLogEntry,
@@ -101,6 +111,13 @@ export function useHospitalStore() {
   const [isLoadingData, setIsLoadingData] = useState<boolean>(false);
   const [dataError, setDataError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingQueueCount, setPendingQueueCount] = useState<number>(() => readOfflineQueue().length);
+  const [isSyncingOffline, setIsSyncingOffline] = useState<boolean>(false);
+  const [lastSyncedCount, setLastSyncedCount] = useState<number>(0);
+
+  const syncLockRef = useRef<boolean>(false);
+  const departmentsRef = useRef<Department[]>([]);
+  departmentsRef.current = departments;
 
   const t = TRANSLATIONS[lang];
 
@@ -126,7 +143,18 @@ export function useHospitalStore() {
     }
   }, [theme]);
 
-  // Remove any legacy offline snapshot cache and verify cached session strictly against Supabase app_users
+  // Auto-dismiss synced confirmation banner after 3.5 seconds
+  useEffect(() => {
+    if (lastSyncedCount <= 0) return;
+    const timer = window.setTimeout(() => {
+      setLastSyncedCount(0);
+    }, 3500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [lastSyncedCount]);
+
+  // Verify cached session against Supabase app_users, preserving verified session offline when cached snapshot exists
   useEffect(() => {
     try {
       localStorage.removeItem(LEGACY_STATE_KEY);
@@ -147,6 +175,8 @@ export function useHospitalStore() {
         if (!active) return;
         if (res.status === 'valid') {
           setSession(res.session);
+        } else if (res.status === 'network_error' && readCachedSnapshot()) {
+          setSession(stored);
         } else {
           setSession(null);
           try {
@@ -167,26 +197,117 @@ export function useHospitalStore() {
     };
   }, []);
 
+  const syncOfflineQueue = useCallback(async (): Promise<number> => {
+    if (syncLockRef.current) return 0;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return 0;
+
+    const initialQueue = readOfflineQueue();
+    if (initialQueue.length === 0) return 0;
+
+    syncLockRef.current = true;
+    setIsSyncingOffline(true);
+
+    const remaining: OfflineQueueItem[] = [...initialQueue];
+    let syncedCount = 0;
+
+    try {
+      const deptsForSync =
+        departmentsRef.current.length > 0
+          ? departmentsRef.current
+          : (readCachedSnapshot()?.departments ?? []);
+
+      while (remaining.length > 0) {
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          break;
+        }
+        const item = remaining[0];
+        try {
+          if (item.kind === 'bed_transition') {
+            await hospitalDataService.persistBedTransition(item.payload, deptsForSync);
+          } else if (item.kind === 'alert_read') {
+            await hospitalDataService.persistAlertRead(item.alertId);
+          } else if (item.kind === 'all_alerts_read') {
+            await hospitalDataService.persistAllAlertsRead();
+          }
+          remaining.shift();
+          syncedCount += 1;
+          writeOfflineQueue(remaining);
+          setPendingQueueCount(remaining.length);
+        } catch (err) {
+          if (isOfflineOrNetworkError(err)) {
+            break;
+          }
+          // Non-network rejection (e.g. removed bed row): drop un-reconcilable item so queue isn't permanently blocked
+          remaining.shift();
+          writeOfflineQueue(remaining);
+          setPendingQueueCount(remaining.length);
+        }
+      }
+
+      if (syncedCount > 0) {
+        setLastSyncedCount(syncedCount);
+        setActionError(null);
+      }
+      return syncedCount;
+    } finally {
+      syncLockRef.current = false;
+      setIsSyncingOffline(false);
+    }
+  }, []);
+
   const loadSnapshot = useCallback(async () => {
     setIsLoadingData(true);
-    try {
-      const snapshot = await hospitalDataService.fetchHospitalSnapshot();
-      setDepartments(snapshot.departments);
+
+    const loadFromCache = (): boolean => {
+      const cached = readCachedSnapshot();
+      if (!cached) return false;
+      const merged = applyQueuedOperationsToSnapshot(cached, readOfflineQueue());
+      setDepartments(merged.departments);
       setStore({
-        beds: snapshot.beds,
-        activityLog: snapshot.activityLog,
-        alerts: snapshot.alerts,
-        nextCaseNumber: snapshot.nextCaseNumber,
+        beds: merged.beds,
+        activityLog: merged.activityLog,
+        alerts: merged.alerts,
+        nextCaseNumber: merged.nextCaseNumber,
       });
       setDataError(null);
-    } catch {
-      setDataError(TRANSLATIONS[lang].errorDataLoadFailed);
+      return true;
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (!loadFromCache()) {
+        setDataError(TRANSLATIONS[lang].errorDataLoadFailed);
+      }
+      setIsLoadingData(false);
+      return;
+    }
+
+    try {
+      if (readOfflineQueue().length > 0) {
+        await syncOfflineQueue();
+      }
+      const snapshot = await hospitalDataService.fetchHospitalSnapshot();
+      const merged = applyQueuedOperationsToSnapshot(snapshot, readOfflineQueue());
+      setDepartments(merged.departments);
+      setStore({
+        beds: merged.beds,
+        activityLog: merged.activityLog,
+        alerts: merged.alerts,
+        nextCaseNumber: merged.nextCaseNumber,
+      });
+      writeCachedSnapshot(merged);
+      setDataError(null);
+    } catch (err) {
+      if (isOfflineOrNetworkError(err) && loadFromCache()) {
+        // Successfully fell back to local cached snapshot while offline
+      } else {
+        setDataError(TRANSLATIONS[lang].errorDataLoadFailed);
+      }
     } finally {
       setIsLoadingData(false);
     }
-  }, [lang]);
+  }, [lang, syncOfflineQueue]);
 
-  // Fetch strictly from Supabase once authenticated, and keep synced via Supabase Realtime
+  // Fetch from Supabase (or cached offline snapshot) once authenticated, and sync via Realtime + online reconnect
   useEffect(() => {
     if (!session) {
       setDepartments([]);
@@ -201,10 +322,26 @@ export function useHospitalStore() {
       void loadSnapshot();
     });
 
+    const handleOnline = () => {
+      void hospitalDataService
+        .verifyActiveSession(session.operatorId, session.role)
+        .then(async (res) => {
+          if (res.status === 'invalid') {
+            setSession(null);
+            return;
+          }
+          await syncOfflineQueue();
+          await loadSnapshot();
+        });
+    };
+
+    window.addEventListener('online', handleOnline);
+
     return () => {
       unsubscribeRealtime();
+      window.removeEventListener('online', handleOnline);
     };
-  }, [session?.operatorId, session?.role, loadSnapshot]);
+  }, [session?.operatorId, session?.role, loadSnapshot, syncOfflineQueue]);
 
   // Persist active session token metadata (always re-verified against Supabase app_users on reload)
   useEffect(() => {
@@ -374,6 +511,43 @@ export function useHospitalStore() {
         }
       }
 
+      const applyTransitionToStore = () => {
+        setStore((prev) => {
+          const nextState: HospitalStoreState = {
+            beds: prev.beds.map((bed) => (bed.id === bedId ? updatedBed : bed)),
+            activityLog: [newLog, ...prev.activityLog].slice(0, 120),
+            alerts: [...generatedAlerts, ...prev.alerts].slice(0, 60),
+            nextCaseNumber: prev.nextCaseNumber,
+          };
+          writeCachedSnapshot({
+            departments,
+            ...nextState,
+          });
+          return nextState;
+        });
+        setActionError(null);
+      };
+
+      const queueTransition = () => {
+        const nextQueue = enqueueOfflineOperation({
+          id: generateUuid(),
+          kind: 'bed_transition',
+          createdAt: nowIso,
+          payload: {
+            updatedBed,
+            newLog,
+            generatedAlerts,
+          },
+        });
+        setPendingQueueCount(nextQueue.length);
+        applyTransitionToStore();
+      };
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        queueTransition();
+        return true;
+      }
+
       try {
         await hospitalDataService.persistBedTransition(
           {
@@ -384,15 +558,13 @@ export function useHospitalStore() {
           departments
         );
 
-        setStore((prev) => ({
-          beds: prev.beds.map((bed) => (bed.id === bedId ? updatedBed : bed)),
-          activityLog: [newLog, ...prev.activityLog].slice(0, 120),
-          alerts: [...generatedAlerts, ...prev.alerts].slice(0, 60),
-          nextCaseNumber: prev.nextCaseNumber,
-        }));
-        setActionError(null);
+        applyTransitionToStore();
         return true;
       } catch (err) {
+        if (isOfflineOrNetworkError(err)) {
+          queueTransition();
+          return true;
+        }
         const detail = err instanceof Error && err.message ? `: ${err.message}` : '';
         setActionError(`${t.errorOperationFailed}${detail}`);
         return false;
@@ -521,12 +693,19 @@ export function useHospitalStore() {
           departments
         );
 
-        setStore((prev) => ({
-          beds: [...prev.beds, ...addedBeds],
-          activityLog: [...newLogs, ...prev.activityLog].slice(0, 120),
-          alerts: [...generatedAlerts, ...prev.alerts].slice(0, 60),
-          nextCaseNumber: Math.max(prev.nextCaseNumber, nextCaseNumber),
-        }));
+        setStore((prev) => {
+          const nextState: HospitalStoreState = {
+            beds: [...prev.beds, ...addedBeds],
+            activityLog: [...newLogs, ...prev.activityLog].slice(0, 120),
+            alerts: [...generatedAlerts, ...prev.alerts].slice(0, 60),
+            nextCaseNumber: Math.max(prev.nextCaseNumber, nextCaseNumber),
+          };
+          writeCachedSnapshot({
+            departments,
+            ...nextState,
+          });
+          return nextState;
+        });
         setActionError(null);
         return addedBeds;
       } catch (err) {
@@ -539,34 +718,89 @@ export function useHospitalStore() {
 
   const markAlertRead = useCallback(
     async (alertId: string) => {
+      const applyReadLocally = () => {
+        setStore((prev) => {
+          const nextState: HospitalStoreState = {
+            ...prev,
+            alerts: prev.alerts.map((item) =>
+              item.id === alertId ? { ...item, read: true } : item
+            ),
+          };
+          writeCachedSnapshot({ departments, ...nextState });
+          return nextState;
+        });
+        setActionError(null);
+      };
+
+      const queueAlertRead = () => {
+        const nextQueue = enqueueOfflineOperation({
+          id: generateUuid(),
+          kind: 'alert_read',
+          createdAt: new Date().toISOString(),
+          alertId,
+        });
+        setPendingQueueCount(nextQueue.length);
+        applyReadLocally();
+      };
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        queueAlertRead();
+        return;
+      }
+
       try {
         await hospitalDataService.persistAlertRead(alertId);
-        setStore((prev) => ({
-          ...prev,
-          alerts: prev.alerts.map((item) =>
-            item.id === alertId ? { ...item, read: true } : item
-          ),
-        }));
-        setActionError(null);
-      } catch {
+        applyReadLocally();
+      } catch (err) {
+        if (isOfflineOrNetworkError(err)) {
+          queueAlertRead();
+          return;
+        }
         setActionError(t.errorOperationFailed);
       }
     },
-    [t]
+    [departments, t]
   );
 
   const markAllAlertsRead = useCallback(async () => {
+    const applyAllReadLocally = () => {
+      setStore((prev) => {
+        const nextState: HospitalStoreState = {
+          ...prev,
+          alerts: prev.alerts.map((item) => (item.read ? item : { ...item, read: true })),
+        };
+        writeCachedSnapshot({ departments, ...nextState });
+        return nextState;
+      });
+      setActionError(null);
+    };
+
+    const queueAllRead = () => {
+      const nextQueue = enqueueOfflineOperation({
+        id: generateUuid(),
+        kind: 'all_alerts_read',
+        createdAt: new Date().toISOString(),
+      });
+      setPendingQueueCount(nextQueue.length);
+      applyAllReadLocally();
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      queueAllRead();
+      return;
+    }
+
     try {
       await hospitalDataService.persistAllAlertsRead();
-      setStore((prev) => ({
-        ...prev,
-        alerts: prev.alerts.map((item) => (item.read ? item : { ...item, read: true })),
-      }));
-      setActionError(null);
-    } catch {
+      applyAllReadLocally();
+    } catch (err) {
+      if (isOfflineOrNetworkError(err)) {
+        queueAllRead();
+        return;
+      }
       setActionError(t.errorOperationFailed);
     }
-  }, [t]);
+  }, [departments, t]);
 
   return {
     lang,
@@ -589,6 +823,9 @@ export function useHospitalStore() {
     dataError,
     actionError,
     clearActionError,
+    pendingQueueCount,
+    isSyncingOffline,
+    lastSyncedCount,
     retryLoadData: loadSnapshot,
     updateBedStatus,
     addBeds,

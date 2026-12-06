@@ -150,6 +150,9 @@ export interface Translations {
   iosInstallStep2: string;
   closeButton: string;
   offlineNotice: string;
+  offlineQueuedSuffix: string;
+  offlineSyncingNotice: string;
+  offlineSyncedNotice: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -298,7 +301,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     iosInstallStep1: 'Tap the Share button in the Safari toolbar.',
     iosInstallStep2: 'Scroll down and tap "Add to Home Screen".',
     closeButton: 'Close',
-    offlineNotice: 'Offline — Live Supabase updates require network connection.',
+    offlineNotice: 'Offline Mode - changes saved locally',
+    offlineQueuedSuffix: '{count} queued',
+    offlineSyncingNotice: 'Reconnected — syncing {count} saved update(s) to Supabase...',
+    offlineSyncedNotice: 'Synced {count} offline update(s) to Supabase',
   },
   ar: {
     appName: 'نبض الأجنحة لإدارة الأسرة',
@@ -445,7 +451,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     iosInstallStep1: 'اضغط على زر المشاركة (Share) في شريط Safari.',
     iosInstallStep2: 'مرر للأسفل واضغط على "إضافة إلى الشاشة الرئيسية".',
     closeButton: 'إغلاق',
-    offlineNotice: 'غير متصل بالإنترنت — التحديثات المباشرة تتطلب اتصالاً بالشبكة.',
+    offlineNotice: 'وضع عدم الاتصال - يتم الحفظ محلياً',
+    offlineQueuedSuffix: '{count} بانتظار المزامنة',
+    offlineSyncingNotice: 'تمت استعادة الاتصال — جاري مزامنة {count} تحديث(ات) مع قاعدة البيانات...',
+    offlineSyncedNotice: 'تمت مزامنة {count} تحديث(ات) بنجاح',
   },
 };
 

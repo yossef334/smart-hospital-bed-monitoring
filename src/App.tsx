@@ -29,6 +29,9 @@ export default function App() {
     dataError,
     actionError,
     clearActionError,
+    pendingQueueCount,
+    isSyncingOffline,
+    lastSyncedCount,
     retryLoadData,
     updateBedStatus,
     addBeds,
@@ -136,7 +139,12 @@ export default function App() {
         </>
       )}
 
-      <OfflineIndicator t={t} />
+      <OfflineIndicator
+        t={t}
+        pendingCount={pendingQueueCount}
+        isSyncing={isSyncingOffline}
+        lastSyncedCount={lastSyncedCount}
+      />
     </div>
   );
 }

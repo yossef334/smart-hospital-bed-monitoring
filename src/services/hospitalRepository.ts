@@ -26,6 +26,7 @@ import {
   SignInResult,
   UserRole,
 } from '../types';
+import { isOfflineOrNetworkError } from './offlineStorage';
 
 export interface HospitalSnapshot extends HospitalStoreState {
   departments: Department[];
@@ -236,7 +237,14 @@ export async function authenticateUser(
 export async function verifyActiveSession(
   username: string,
   role: UserRole
-): Promise<{ status: 'valid'; session: ActiveSession } | { status: 'invalid' | 'db_error' }> {
+): Promise<
+  | { status: 'valid'; session: ActiveSession }
+  | { status: 'invalid' | 'db_error' | 'network_error' }
+> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return { status: 'network_error' };
+  }
+
   const client = getSupabaseClient();
   if (!client) {
     return { status: 'db_error' };
@@ -256,7 +264,14 @@ export async function verifyActiveSession(
       .eq('is_active', true)
       .limit(5);
 
-    if (error || !Array.isArray(data)) {
+    if (error) {
+      if (isOfflineOrNetworkError(error)) {
+        return { status: 'network_error' };
+      }
+      return { status: 'db_error' };
+    }
+
+    if (!Array.isArray(data)) {
       return { status: 'db_error' };
     }
 
@@ -275,7 +290,10 @@ export async function verifyActiveSession(
       status: 'valid',
       session: mapAppUserToSession(matched),
     };
-  } catch {
+  } catch (err) {
+    if (isOfflineOrNetworkError(err)) {
+      return { status: 'network_error' };
+    }
     return { status: 'db_error' };
   }
 }
