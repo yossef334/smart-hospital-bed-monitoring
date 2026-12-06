@@ -1,6 +1,7 @@
 import { Globe, LogOut, Moon, RotateCcw, Sun } from 'lucide-react';
 import { getRoleLabel, Translations } from '../i18n';
 import { ActiveSession, Language, ThemeMode } from '../types';
+import { BrandIcon } from './BrandIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopBarProps {
@@ -31,18 +32,7 @@ export function TopBar({
       <div className="w-full px-3 sm:px-6 lg:px-10 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-6 overflow-x-hidden">
         {/* Brand Zone */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-600 text-white flex items-center justify-center shrink-0">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              className="w-3.5 h-3.5 sm:w-4 sm:h-4"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-            </svg>
-          </div>
+          <BrandIcon />
           <span className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate min-w-0">
             {t.appName}
           </span>
