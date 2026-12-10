@@ -170,34 +170,12 @@ The interface uses a consistent design system to make bed information easy to sc
 ### 3. Bed Search
 ![Bed Search](im3.PNG)
 
-### 4. Application Screen
-![Application Screen](im4.PNG)
-
 ### 5. Hospital Staff Login
 ![Hospital Staff Login](im5.PNG)
 
 ### 6. Hospital Dashboard
 ![Hospital Dashboard](im6.PNG)
 
-
-## Application Screenshots
-
-Add screenshots of the actual application to the repository, for example in `docs/screenshots/`. Then update the image paths below to match the filenames you upload.
-
-| Screen | Suggested file |
-|---|---|
-| Role selection | `./im1.PNG` |
-| Nurse bed-status screen | `./im2.PNG` |
-| Hospital staff login | `./im5.PNG` |
-| Hospital overview dashboard | `./im6.PNG` |
-| AI analytics | `./im6.PNG` |
-| Bed search and bed list | `./im3.PNG` |
-
-To display a screenshot in this README, use Markdown image syntax:
-
-```md
-![WardPulse hospital dashboard](docs/screenshots/hospital-dashboard.png)
-```
 
 ## Getting Started
 
