@@ -170,10 +170,10 @@ The interface uses a consistent design system to make bed information easy to sc
 ### 3. Bed Search
 ![Bed Search](im3.PNG)
 
-### 5. Hospital Staff Login
+### 4. Hospital Staff Login
 ![Hospital Staff Login](im5.PNG)
 
-### 6. Hospital Dashboard
+### 5. Hospital Dashboard
 ![Hospital Dashboard](im6.PNG)
 
 
