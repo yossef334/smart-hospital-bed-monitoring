@@ -164,12 +164,12 @@ Add screenshots of the actual application to the repository, for example in `doc
 
 | Screen | Suggested file |
 |---|---|
-| Role selection | `im1.PNG` |
-| Nurse bed-status screen | `im2.PNG` |
-| Hospital staff login | `im5.PNG` |
-| Hospital overview dashboard | `im6.PNG` |
-| AI analytics | `im6.PNG` |
-| Bed search and bed list | `im3.PNG` |
+| Role selection | `./im1.PNG` |
+| Nurse bed-status screen | `./im2.PNG` |
+| Hospital staff login | `./im5.PNG` |
+| Hospital overview dashboard | `./im6.PNG` |
+| AI analytics | `./im6.PNG` |
+| Bed search and bed list | `./im3.PNG` |
 
 To display a screenshot in this README, use Markdown image syntax:
 
