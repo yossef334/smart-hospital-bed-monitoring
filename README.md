@@ -158,6 +158,28 @@ The interface uses a consistent design system to make bed information easy to sc
 - **Responsive layout:** screens are designed to adapt to mobile and larger web displays.
 - **Bilingual interface:** Arabic and English language options are available.
 
+
+## Application Screenshots
+
+### 1. Role Selection
+![Role Selection](im1.PNG)
+
+### 2. Nurse Bed Status
+![Nurse Bed Status](im2.PNG)
+
+### 3. Bed Search
+![Bed Search](im3.PNG)
+
+### 4. Application Screen
+![Application Screen](im4.PNG)
+
+### 5. Hospital Staff Login
+![Hospital Staff Login](im5.PNG)
+
+### 6. Hospital Dashboard
+![Hospital Dashboard](im6.PNG)
+
+
 ## Application Screenshots
 
 Add screenshots of the actual application to the repository, for example in `docs/screenshots/`. Then update the image paths below to match the filenames you upload.
