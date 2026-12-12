@@ -203,7 +203,7 @@ cd smart-hospital-bed-monitoring
 3. Install dependencies:
 
    ```bash
-   npm install
+   npm install --legacy-peer-deps
    ```
 
 4. Configure the required environment variables for the Supabase connection, using the variable names expected by the project. Do not commit private keys or secrets.
